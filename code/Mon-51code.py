@@ -8,18 +8,21 @@ TAX = 0.13
 #enter coordinates for robot arm: (above location, at location, xyz)
 #i dont rally know how the code for the robot arm works so i am assumign its in a coordinate system soryr gyts
 PICKUPS = {
-    "item1": [[0, 0, 0], [0, 0, 0]],
-    "item2": [[0, 0, 0], [0, 0, 0]],
-    "item3": [[0, 0, 0], [0, 0, 0]],
-    "item4": [[0, 0, 0], [0, 0, 0]],
-    "item5": [[0, 0, 0], [0, 0, 0]],
-    "item6": [[0, 0, 0], [0, 0, 0]],
+    "sponge": [[0, 0, 0], [0, 0, 0]],
+    "bottle": [[0, 0, 0], [0, 0, 0]],
+    "rook": [[0, 0, 0], [0, 0, 0]],
+    "d12": [[0, 0, 0], [0, 0, 0]],
+    "bowl": [[0, 0, 0], [0, 0, 0]],
+    "witchhat": [[0, 0, 0], [0, 0, 0]],
 }
 #same here add corodinates
 ABOVE_BIN = [0, 0, 0]
 IN_BIN = [0, 0, 0]
+#where the arm goes after all objects are packed
+HOME = [0, 0, 0]
 #this is for the gripper to opena nd close
-CLOSE_DEGREES = 0
+CLOSE_DEGREES = -50
+OPEN_DEGREES = 20
 
 if DEMO:
     USERS = "demo_users.csv"
@@ -29,7 +32,7 @@ else:
     ORDERS = "orders.csv"
 
 
-def readRows(fileName, mode="r"):
+def read_rows(fileName, mode="r"):
     rows = []
     with open(fileName, mode) as dataFile:
         dataFile.seek(0)
@@ -39,24 +42,24 @@ def readRows(fileName, mode="r"):
     return rows
 
 
-def readCatalogue():
+def read_catalogue():
     if DEMO:
         return [["widget", 4.00], ["gear", 6.00], ["block", 2.50]]
     catalogue = []
-    for row in readRows("products.csv"):
+    for row in read_rows("products.csv"):
         if row[1].strip().lower() != "price":
             catalogue.append([row[0].strip(), float(row[1])])
     return catalogue
 
 
-def askYesNo(question):
+def ask_yes_no(question):
     answer = input(question + " (y/n): ").strip().lower()
     while answer != "y" and answer != "n":
         answer = input("Enter y or n: ").strip().lower()
     return answer == "y"
 
 
-def validPassword(password):
+def valid_password(password):
     hasUpper = False
     hasLower = False
     hasDigit = False
@@ -75,7 +78,7 @@ def validPassword(password):
 
 def sign_up():
     existingIds = []
-    for row in readRows(USERS, "a+"):
+    for row in read_rows(USERS, "a+"):
         existingIds.append(row[0])
 
     userId = input("Choose a user ID: ").strip()
@@ -83,7 +86,7 @@ def sign_up():
         userId = input("That ID can't be used, pick another: ").strip()
 
     password = input("Choose a password: ")
-    while not validPassword(password):
+    while not valid_password(password):
         print("Password needs 6+ characters, an uppercase, a lowercase, a digit")
         print("and one of !.@#$%^&*()_[]")
         password = input("Choose a password: ")
@@ -95,10 +98,10 @@ def sign_up():
 
 
 def authenticate():
-    if not askYesNo("Do you have an account?"):
+    if not ask_yes_no("Do you have an account?"):
         sign_up()
 
-    accounts = readRows(USERS, "a+")
+    accounts = read_rows(USERS, "a+")
     while True:
         userId = input("User ID: ").strip()
         password = input("Password: ").encode("utf-8")
@@ -109,7 +112,7 @@ def authenticate():
         print("Wrong user ID or password.")
 
 
-def readScan():
+def read_scan():
     if DEMO:
         return input("Enter products: ")
     method = input("Scan (s) or type (m) the order: ").strip().lower()
@@ -121,7 +124,7 @@ def readScan():
 
 
 def lookup_products(products):
-    catalogue = readCatalogue()
+    catalogue = read_catalogue()
 
     if "," in products:
         entries = products.split(",")
@@ -144,7 +147,7 @@ def lookup_products(products):
     return matches
 
 
-def canPack(product_list):
+def can_pack(product_list):
     if len(product_list) == 0:
         print("No valid products in this order.")
         return False
@@ -160,14 +163,14 @@ def canPack(product_list):
     return True
 
 
-def moveTo(position):
+def move_to(position):
     arm.set_arm_position(position)
     time.sleep(2)
 
 
 def pack_products(product_list):
     validNames = []
-    for item in readCatalogue():
+    for item in read_catalogue():
         validNames.append(item[0].lower())
 
     i = 0
@@ -178,7 +181,7 @@ def pack_products(product_list):
         else:
             i += 1
 
-    if not canPack(product_list):
+    if not can_pack(product_list):
         product_list.clear()
         return
 
@@ -190,25 +193,34 @@ def pack_products(product_list):
             print("Packing", name)
         else:
             if name.lower() in packed:
-                if not askYesNo("Refill " + name + " slot. Ready?"):
+                if not ask_yes_no("Refill " + name + " slot. Ready?"):
                     del product_list[i:]
-                    return
+                    break
             aboveItem = PICKUPS[name.lower()][0]
             atItem = PICKUPS[name.lower()][1]
-            moveTo(aboveItem)
-            moveTo(atItem)
+            #go above the object and open the gripper
+            move_to(aboveItem)
+            arm.rotate_gripper(OPEN_DEGREES)
+            time.sleep(2)
+            #go down to the object and grab it
+            move_to(atItem)
             arm.rotate_gripper(CLOSE_DEGREES)
             time.sleep(2)
-            moveTo(aboveItem)
-            moveTo(ABOVE_BIN)
-            moveTo(IN_BIN)
-            arm.rotate_gripper(-CLOSE_DEGREES)
+            arm.rotate_gripper(CLOSE_DEGREES)
+            #lift back up, go to the bin, and drop it in
+            move_to(aboveItem)
+            move_to(ABOVE_BIN)
+            move_to(IN_BIN)
+            arm.rotate_gripper(OPEN_DEGREES)
             time.sleep(2)
-            moveTo(ABOVE_BIN)
+            move_to(ABOVE_BIN)
             print("Packed", name)
         packed.append(name.lower())
         i += 1
 
+    #all objects packed, go back home
+    if not DEMO:
+        move_to(HOME)
 
 def complete_order(userId, product_list):
     if len(product_list) == 0:
@@ -238,7 +250,7 @@ def complete_order(userId, product_list):
         ordersFile.write(userId + "," + "{:.2f}".format(total) + "," + ",".join(names) + "\n")
 
     orderCount = 0
-    for row in readRows(ORDERS):
+    for row in read_rows(ORDERS):
         if row[0] == userId:
             orderCount += 1
     print("Orders placed so far:", orderCount)
@@ -248,7 +260,7 @@ def customer_summary(userId):
     orderCount = 0
     totalSpent = 0
     quantities = {}
-    for row in readRows(ORDERS, "a+"):
+    for row in read_rows(ORDERS, "a+"):
         if row[0] == userId:
             orderCount += 1
             totalSpent += float(row[1])
@@ -272,10 +284,10 @@ def main():
     userId = authenticate()
     anotherOrder = True
     while anotherOrder:
-        product_list = lookup_products(readScan())
+        product_list = lookup_products(read_scan())
         pack_products(product_list)
         complete_order(userId, product_list)
-        anotherOrder = askYesNo("Place another order?")
+        anotherOrder = ask_yes_no("Place another order?")
     customer_summary(userId)
     if not DEMO:
         arm.end_arm_connection()
