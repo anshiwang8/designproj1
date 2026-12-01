@@ -1,3 +1,8 @@
+"""
+Joleen Sadek, Margarette Pangan, Jose Mella Iturra, Anshi Wang
+McMaster University, ENG 1P13A (Team Mon-51)
+Automated warehouse system handles orders, authentication, recepits, and robotic arm control.
+"""
 
 import random
 import time
