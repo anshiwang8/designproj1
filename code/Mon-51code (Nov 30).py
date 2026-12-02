@@ -1,3 +1,4 @@
+
 """
 Joleen Sadek, Margarette Pangan, Jose Mella Iturra, Anshi Wang
 McMaster University, ENG 1P13A (Team Mon-51)
@@ -12,19 +13,13 @@ import bcrypt
 DEMO = False
 TAX = 0.13 # Tax rate
 CLOSE_DEGREES = -50 # Gripper closing angle
-OPEN_DEGREES = 20 # Gripper opening angle
-SPONGE_OPEN_DEGREES = 30 # Gripper opening angle for the sponge
+OPEN_DEGREES = 40 # Gripper opening angle
+SPONGE_OPEN_DEGREES = 70 # Gripper opening angle for the sponge
 
 # Coordinates mapping for the robotic arm: [above_location, at_location, [x, y, z]]
 # Stores the arm positions for picking up each product
-PICKUPS = {
-    "sponge": [[0.5884473216991395, 0.1507989039544394, 0.2280219987496367], [0.6027302807960409, 0.15741925874150767, 0.07487592283053815]],
-    "bottle": [[0.6015719196743794, 0.06626234267634908, 0.19200713358006094], [0.6172128390981779, 0.06511106449293433, 0.09406115024812703]],
-    "rook": [[0.5703820109633764, -0.0004375844412531608, 0.3444043409326233], [0.6147726671758531, 0.021232230240030285, 0.055713411336831664]],
-    "d12": [[0, 0, 0], [0, 0, 0]],
-    "bowl": [[0, 0, 0], [0, 0, 0]],
-    "witchhat": [[0, 0, 0], [0, 0, 0]],
-}
+PICKUPS = {     "sponge": [[0.5884473216991395, 0.1507989039544394, 0.2280219987496367], [0.6147730076074684, 0.13264712580166743, 0.06785286082632172]],     "bottle": [[0.6015719196743794, 0.06626234267634908, 0.19200713358006094], [0.6172128390981779, 0.06511106449293433, 0.09406115024812703]],     "rook": [[0.5703820109633764, -0.0004375844412531608, 0.3444043409326233], [0.6200498449115226, -0.0004756885030024727, 0.06686442368434656]],     "d12": [[0, 0, 0], [0, 0, 0]],    "bowl": [[0, 0, 0], [0, 0, 0]],      "witchhat": [[0.6115687403111961, -0.13490485150891646, 0.10601649853250439], [0.6115033513328971, -0.13390684103520195, 0.05977758472623165]],  }
+
 
 # Coordinates mapping for the bin and home position
 # Arm positions for placing products in the bin
@@ -442,3 +437,4 @@ def main():
 arm.rotate_gripper(-100)
 if __name__ == "__main__":
     main()
+
