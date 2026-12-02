@@ -12,7 +12,8 @@ import bcrypt
 DEMO = False
 TAX = 0.13 # Tax rate
 CLOSE_DEGREES = -50 # Gripper closing angle
-OPEN_DEGREES = 30 # Gripper opening angle
+OPEN_DEGREES = 20 # Gripper opening angle
+SPONGE_OPEN_DEGREES = 30 # Gripper opening angle for the sponge
 
 # Coordinates mapping for the robotic arm: [above_location, at_location, [x, y, z]]
 # Stores the arm positions for picking up each product
@@ -303,10 +304,15 @@ def pack_products(product_list):
                     break
             above_item = PICKUPS[name.lower()][0]
             at_item = PICKUPS[name.lower()][1]
+            # The sponge needs a different opening angle than the other products
+            if name.lower() == "sponge":
+                open_degrees = SPONGE_OPEN_DEGREES
+            else:
+                open_degrees = OPEN_DEGREES
 
             # Move above object and open gripper
             move_to(above_item)
-            arm.rotate_gripper(OPEN_DEGREES)
+            arm.rotate_gripper(open_degrees)
             time.sleep(2)
 
             # Lower arm to object and close gripper
@@ -319,7 +325,7 @@ def pack_products(product_list):
             move_to(above_item)
             move_to(ABOVE_BIN)
             move_to(IN_BIN)
-            arm.rotate_gripper(OPEN_DEGREES)
+            arm.rotate_gripper(open_degrees)
             time.sleep(2)
             move_to(ABOVE_BIN)
             time.sleep(2)
@@ -436,5 +442,3 @@ def main():
 arm.rotate_gripper(-100)
 if __name__ == "__main__":
     main()
-
-
